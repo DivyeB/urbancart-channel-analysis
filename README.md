@@ -1,0 +1,58 @@
+# UrbanCart Paid-Channel Review
+
+A growth and marketing analytics project on UrbanCart, a fictional D2C brand. It spent ₹15.9 lakh on four paid channels in January–June 2026, and the CMO must cut paid spend by 20% next quarter without hurting growth.
+
+**Recommendation in one line:** cut Meta Ads by ₹173,600 a quarter, move ₹23,000 from Affiliate to Google Ads, and keep Influencer. Meta's spend more than doubled while its new customers stayed flat.
+
+## Contents
+
+| What | File |
+|---|---|
+| Analysis: data quality, CAC, customer value, LTV:CAC, CAC trend, sanity check | [docs/analysis.md](docs/analysis.md) |
+| Code | [sql/](sql), run in numbered order (see below) |
+| Recommendation memo to the CMO | [docs/recommendation_memo.md](docs/recommendation_memo.md) |
+| Charts | [outputs/charts/](outputs/charts); interactive [Looker Studio report](https://datastudio.google.com/reporting/c5ab5ca3-bf17-40e4-a92a-7b85be3fed09) |
+| Automation & self-serve design | [docs/pipeline_design.md](docs/pipeline_design.md) (diagram: [docs/pipeline_diagram.webp](docs/pipeline_diagram.webp)) |
+| AI use | [AI_USE_LOG.md](AI_USE_LOG.md) |
+
+## Assumptions
+
+Standard definitions used:
+- A successful order is `status = 'delivered'`; cancelled and returned orders don't count.
+- Contribution margin is a flat 30% for every channel (LTV = revenue per customer × 30%).
+- The monthly CAC trend groups new customers by **signup month**.
+- Money is rounded to the nearest rupee and percentages to one decimal place.
+
+My assumptions:
+- **Duplicates:** order rows identical in every column are export duplicates; one copy per `order_id` is kept.
+- **Test accounts:** emails on the company's own domain (`urbancart.in`, all `qa.test*`) are internal test accounts, excluded with their orders.
+- **Blank channels:** users with a blank acquisition channel are kept in the data but not attributed to any channel or metric.
+- **Customers, not signups:** revenue per customer and repeat rate divide by customers (users with at least one delivered order).
+- **LTV window:** LTV covers at most six months of orders (less for later signups), so LTV:CAC is a lower bound.
+- **Cut base:** the 20% cut is measured against the latest quarter's actual spend (April–June, ₹868,000), the current run-rate.
+- **Google increase:** Google's extra budget stays within its highest observed month (₹76,000), where its CAC held.
+- **Impact estimates:** customer impact of the cut is a range: Meta's average CAC (worst case) vs its January–May cost per extra customer (best case).
+
+## Repository layout
+
+```
+data/      raw CSVs, exactly as received (never edited)
+sql/       numbered DuckDB queries, run in order
+outputs/   saved result of every query, plus chart images and chart data
+docs/      write-ups: analysis, recommendation memo, pipeline design
+```
+
+Table naming: **Raw Tables** (`raw_*`) hold the CSVs as loaded; **Clean Tables** (`clean_*`) hold the corrected data every metric is calculated from.
+
+## SQL files (run in numbered order)
+
+| Files | Purpose | Writes |
+|---|---|---|
+| `01`–`02` | Load the CSVs into typed Raw Tables; check row counts (5,135 / 5,684 / 24) | tables |
+| `03`–`15` | Inspect the data: duplicates, NULLs, statuses, dates, orphans, spend gaps, channel names | `outputs/inspecting/` |
+| `16`–`18` | Build the Clean Tables, with keys and constraints that fail the build if an issue returns | tables |
+| `19`–`20` | Reconcile Clean Tables against Raw Tables; size each data-quality issue | `outputs/cleaning/` |
+| `21`–`25` | Analysis: CAC, customer value, LTV:CAC, monthly CAC trend, month-on-month spend vs customers | `outputs/analysis/` |
+| `26` | Sanity check: Affiliate LTV:CAC by an independent route | `outputs/sanity_check/` |
+| `27` | Recommendation: the Plan 1 budget figures and impact range | `outputs/analysis/` |
+| `28` | Export chart data for Looker Studio | `outputs/charts/data/` |
